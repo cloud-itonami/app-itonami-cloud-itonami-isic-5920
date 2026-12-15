@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-5920
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.soundrecordingmusicpublishing.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-5920")
+  (:iri-base "https://itonami.cloud/ns/sound-recording-music-publishing#")
+
+  (class :sound-recording-music-publishing/CatalogEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:sound-recording-music-publishing/DomainGovernedArtifact])
+    (:primary-key :sound-recording-music-publishing/entityId)
+    (:required [:sound-recording-music-publishing/entityId :sound-recording-music-publishing/workTitle :sound-recording-music-publishing/isicCode :sound-recording-music-publishing/registrationStatus :sound-recording-music-publishing/registrationTimestamp :sound-recording-music-publishing/verified])
+    (:invariant "The target catalog entry (recording/work) AND its associated artist-contract record must both exist AND be registered/verified in the store")
+    (:meaning "HARD governor check 1 — permanent, un-overridable"))
+
+  (class :sound-recording-music-publishing/ArtistContractRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:sound-recording-music-publishing/DomainGovernedArtifact])
+    (:primary-key :sound-recording-music-publishing/entityId)
+    (:required [:sound-recording-music-publishing/entityId :sound-recording-music-publishing/artistName :sound-recording-music-publishing/contractTerms :sound-recording-music-publishing/effectiveDate :sound-recording-music-publishing/active])
+    (:invariant "Any proposal with an :effect value other than :propose is rejected by the governor, regardless of confidence, operation type, or human appro")
+    (:meaning "HARD governor check 2 — permanent, un-overridable"))
+
+  (class :sound-recording-music-publishing/ProductionRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:sound-recording-music-publishing/DomainGovernedArtifact])
+    (:primary-key :sound-recording-music-publishing/entityId)
+    (:required [:sound-recording-music-publishing/entityId :sound-recording-music-publishing/sessionDate :sound-recording-music-publishing/studioFacility :sound-recording-music-publishing/durationMinutes :sound-recording-music-publishing/approvalGated])
+    (:invariant "This actor NEVER directly finalizes a rights-licensing grant or a royalty-payment determination. These operations are permanently and struct")
+    (:meaning "HARD governor check 3 — permanent, structural block"))
+
+  (class :sound-recording-music-publishing/GovernanceProposal
+    (:extends [:kotoba/Resource])
+    (:implements [:sound-recording-music-publishing/DomainGovernedArtifact])
+    (:primary-key :sound-recording-music-publishing/entityId)
+    (:required [:sound-recording-music-publishing/entityId :sound-recording-music-publishing/proposalType :sound-recording-music-publishing/effect :sound-recording-music-publishing/submittedTimestamp :sound-recording-music-publishing/targetCatalogEntryId])
+    (:invariant "Operations are gated by rollout phase: Phase 0 is read-only, Phase 1 permits production-record logging only (approval-gated), Phase 2 adds s")
+    (:meaning "Phase gating constraint"))
+
+  (class :sound-recording-music-publishing/GovernorDecision
+    (:extends [:kotoba/Resource])
+    (:implements [:sound-recording-music-publishing/DomainGovernedArtifact])
+    (:primary-key :sound-recording-music-publishing/entityId)
+    (:required [:sound-recording-music-publishing/entityId :sound-recording-music-publishing/decisionOutcome :sound-recording-music-publishing/advisorConfidence :sound-recording-music-publishing/decidedTimestamp :sound-recording-music-publishing/scopeExclusionTriggered])
+    (:invariant "Only four proposal types are permitted: log-production-record, schedule-production-operation, coordinate-release, and flag-rights-concern. A")
+    (:meaning "Closed operation allowlist"))
+
+  (class :sound-recording-music-publishing/RolloutPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:sound-recording-music-publishing/DomainGovernedArtifact])
+    (:primary-key :sound-recording-music-publishing/entityId)
+    (:required [:sound-recording-music-publishing/entityId :sound-recording-music-publishing/phaseNumber :sound-recording-music-publishing/phaseDescription :sound-recording-music-publishing/activated :sound-recording-music-publishing/activationTimestamp])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A phase in the staged rollout (Phase 0–3) controlling which operations are permitted at each maturity level."))
+
+  (relation :sound-recording-music-publishing/catalogEntryHasArtistContract
+    (:from :sound-recording-music-publishing/CatalogEntry)
+    (:to :sound-recording-music-publishing/ArtistContractRecord)
+    (:foreign-key :sound-recording-music-publishing/entityId))
+
+  (relation :sound-recording-music-publishing/governanceProposalTargetsCatalogEntry
+    (:from :sound-recording-music-publishing/GovernanceProposal)
+    (:to :sound-recording-music-publishing/CatalogEntry)
+    (:foreign-key :sound-recording-music-publishing/entityId))
+
+  (relation :sound-recording-music-publishing/governanceProposalYieldsDecision
+    (:from :sound-recording-music-publishing/GovernanceProposal)
+    (:to :sound-recording-music-publishing/GovernorDecision)
+    (:foreign-key :sound-recording-music-publishing/entityId))
+
+  (relation :sound-recording-music-publishing/productionRecordBelongsToCatalogEntry
+    (:from :sound-recording-music-publishing/ProductionRecord)
+    (:to :sound-recording-music-publishing/CatalogEntry)
+    (:foreign-key :sound-recording-music-publishing/entityId))
+
+  (relation :sound-recording-music-publishing/rolloutPhaseGovernsProposalType
+    (:from :sound-recording-music-publishing/RolloutPhase)
+    (:to :sound-recording-music-publishing/GovernanceProposal)
+    (:foreign-key :sound-recording-music-publishing/entityId))
+
+  (action :sound-recording-music-publishing/register-catalog-entry
+    (:target :sound-recording-music-publishing/CatalogEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create and register a new recording or musical work entry in the store, establishing the verification anchor for subsequent governance checks."))
+
+  (action :sound-recording-music-publishing/submit-governance-proposal
+    (:target :sound-recording-music-publishing/GovernanceProposal)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Submit a proposal through the closed allowlist (log-production-record, schedule-production-operation, coordinate-release, flag-rights-concern) with effect :propose for governor eva"))
+
+  (action :sound-recording-music-publishing/render-governor-decision
+    (:target :sound-recording-music-publishing/GovernorDecision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Execute the governor pipeline (advise → govern → decide) against a submitted proposal, applying all three HARD checks and producing a commit, hold, or escalate outcome."))
+
+  (action :sound-recording-music-publishing/log-production-record
+    (:target :sound-recording-music-publishing/ProductionRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record a production session entry, gated by approval and only permitted when the active rollout phase is Phase 1 or above."))
+
+  (action :sound-recording-music-publishing/activate-rollout-phase
+    (:target :sound-recording-music-publishing/RolloutPhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transition the staged rollout to the next phase (0→1→2→3), progressively enabling operations from read-only through full production-record logging and scheduling."))
+
+)
