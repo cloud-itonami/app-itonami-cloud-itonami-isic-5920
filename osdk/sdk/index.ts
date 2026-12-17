@@ -1,22 +1,16 @@
-export {
-  activateRolloutPhase,
-  logProductionRecord,
-  registerCatalogEntry,
-  renderGovernorDecision,
-  submitGovernanceProposal,
-} from './ontology/actions.js';
+export { confirmTaxonomyScheme, recordCrosswalkEdge, registerConceptNode } from './ontology/actions.js';
 export * as $Actions from './ontology/actions.js';
 export {} from './ontology/agents.js';
 export * as $Agents from './ontology/agents.js';
 export { DomainGovernedArtifact } from './ontology/interfaces.js';
 export * as $Interfaces from './ontology/interfaces.js';
 export {
-  ArtistContractRecord,
-  CatalogEntry,
-  GovernanceProposal,
-  GovernorDecision,
-  ProductionRecord,
-  RolloutPhase,
+  RepositoryAnchor,
+  Isic5920ConceptNode,
+  Isic5920CrosswalkEdge,
+  Isic5920Receipt,
+  Isic5920SchemeEntry,
+  BunruiTaikeiScheme,
 } from './ontology/objects.js';
 export * as $Objects from './ontology/objects.js';
 export {} from './ontology/queries.js';
